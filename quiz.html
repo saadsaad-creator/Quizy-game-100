@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>🧠 لعبة 100 لغز بالعربية</title>
+<style>
+body { font-family: Arial; background: #111; color: white; text-align: center; padding: 20px;}
+.box { background: #222; padding: 20px; margin: 20px auto; border-radius: 10px; width: 500px; position: relative;}
+button.optionBtn { 
+    background: orange; 
+    border: none; 
+    padding: 10px 20px; 
+    margin: 10px auto; 
+    cursor: pointer; 
+    display: block; 
+    width: 220px; 
+    opacity: 0; 
+    transform: translateY(20px); 
+    transition: all 0.3s ease;
+    text-align: center;
+}
+#timer { font-size: 18px; margin: 10px;}
+.correct { background-color: green !important; animation: correctAnim 0.6s forwards;}
+@keyframes correctAnim {0% { transform: scale(1) rotate(0deg);} 50% { transform: scale(1.3) rotate(15deg);} 100% { transform: scale(1) rotate(0deg);}}
+.wrong { background-color: red !important; animation: shake 0.5s;}
+@keyframes shake {0% { transform: translateX(0);} 25% { transform: translateX(-10px);} 50% { transform: translateX(10px);} 75% { transform: translateX(-10px);} 100% { transform: translateX(0);}}
+#retryModal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.8); justify-content: center; align-items:center; }
+#retryModal .modal-content { background:#333; padding:30px; border-radius:10px; text-align:center; }
+#retryModal button { margin-top:20px; padding:10px 20px; cursor:pointer; background:orange; border:none; font-size:16px; }
+</style>
+</head>
+<body>
+
+<h1>🧠 لعبة 100 لغز بالعربية</h1>
+<div class="box">
+    <p id="question">اضغط "ابدأ" باش تبدا اللعبة</p>
+    <div id="options"></div>
+    <p id="timer"></p>
+    <p>Score: <span id="score">0</span></p>
+    <p>Level: <span id="level">1</span></p>
+    <button id="startBtn">ابدأ اللعبة</button>
+</div>
+
+<audio id="loseSound" src="https://www.myinstants.com/media/sounds/wrong-answer-sound-effect.mp3"></audio>
+<audio id="winSound" src="https://www.myinstants.com/media/sounds/tindeck-success.mp3"></audio>
+
+<div id="retryModal">
+  <div class="modal-content">
+    <h2>خسرت! 😢</h2>
+    <p>حاول مرة أخرى</p>
+    <button id="retryBtn">إعادة اللعب</button>
+  </div>
+</div>
+
+<script>
+// ==================== 100 لغز بالعربية ====================
+let allRiddles = [
+{q:"شنو الحاجة لي كتمشي بلا رجلين وكتبكي بلا عينين؟", options:["السحاب","المشط","القلم"], ans:"السحاب"},
+{q:"شنو هو الشي لي كيدور وما كيتحركش؟", options:["الساعة","الماء","الحائط"], ans:"الساعة"},
+{q:"شنو الحاجة لي عندها أسنان وما كيعضش؟", options:["المشط","القلم","الحفرة"], ans:"المشط"},
+{q:"شنو الحاجة لي كتكتب وما كتقراش؟", options:["القلم","الكتاب","الحائط"], ans:"القلم"},
+{q:"شنو الشي لي كيضرب بلا يدين؟", options:["الساعة","الطبلة","القلب"], ans:"الساعة"},
+{q:"شنو الشي لي كيخرج بلا صوت؟", options:["الظل","الدخان","الريح"], ans:"الظل"},
+{q:"شنو الحاجة لي كتقطع بلا سكين؟", options:["الزمن","الحبل","الورقة"], ans:"الزمن"},
+{q:"شنو الشي لي كيحمل وما عندوش ظهر؟", options:["السفينة","العربة","الكتاب"], ans:"السفينة"},
+{q:"شنو الشي لي كيصفر وما عندوش فم؟", options:["الريح","الصفارة","القلم"], ans:"الريح"},
+{q:"شنو الحاجة لي كتسافر بلا جناح؟", options:["الريح","الطيارة","الطيور"], ans:"الريح"},
+{q:"شنو الشي لي كيمشي وما عندوش رجلين؟", options:["الزمن","الماء","الريح"], ans:"الزمن"},
+{q:"شنو الحاجة لي كتجري وما كتوقفش؟", options:["الماء","العقل","السيارة"], ans:"الماء"},
+{q:"شنو الشي لي كيطلع وما كيطيحش؟", options:["الدخان","الشمس","المصباح"], ans:"الدخان"},
+{q:"شنو الحاجة لي كتسخن إلا بردات؟", options:["الشاي","الماء","القهوة"], ans:"الشاي"},
+{q:"شنو الشي لي عندو رجل وحدة؟", options:["الطاولة","الكرسي","القلم"], ans:"الطاولة"},
+{q:"شنو الحاجة لي كتفرح بلا صوت؟", options:["القلب","الغيم","القمر"], ans:"القلب"},
+{q:"شنو الشي لي كيحرك وما كيخرجش؟", options:["العقل","السيارة","الماشية"], ans:"العقل"},
+{q:"شنو الشي لي كيخاف من الضوء؟", options:["الظل","النوم","القمر"], ans:"الظل"},
+{q:"شنو الشي لي كيطلع بلا صعود؟", options:["الدخان","الشمعة","الطائرة"], ans:"الدخان"},
+{q:"شنو الحاجة لي كتلمس وما كتقدرش تشوفها؟", options:["الظل","الماء","الريح"], ans:"الريح"},
+{q:"شنو الشي لي كيذوب فالماء وما يتشبعش؟", options:["الملح","السكر","الزيت"], ans:"الملح"},
+{q:"شنو الحاجة لي كتطلع بلا صوت؟", options:["الدخان","الريح","الظل"], ans:"الدخان"},
+{q:"شنو الشي لي كأكل وما كيحس بالجوع؟", options:["النار","الماء","الهواء"], ans:"النار"},
+{q:"شنو الحاجة لي كتكلم بلا لسان؟", options:["الهاتف","الراديو","الساعة"], ans:"الهاتف"},
+{q:"شنو الشي لي كيطيح وما كيتكسر؟", options:["المطر","الحجر","الزجاج"], ans:"المطر"},
+{q:"شنو الحاجة لي كتحمل الماء وما كتغرقش؟", options:["السفينة","الكرة","الحوت"], ans:"السفينة"},
+{q:"شنو الشي لي كيكون طويل وما عندوش وزن؟", options:["الظل","الريح","الضوء"], ans:"الظل"},
+{q:"شنو الحاجة لي كتجمع الناس وما كتهدرش؟", options:["التلفاز","الهاتف","الكتاب"], ans:"التلفاز"},
+{q:"شنو الشي لي كيجي مرة وحدة فالسنة؟", options:["عيد الميلاد","اليوم","الشهر"], ans:"عيد الميلاد"},
+{q:"شنو الحاجة لي كتكون دايما قدامك وما كتقدرش تشوفها؟", options:["المستقبل","الحائط","الأرض"], ans:"المستقبل"},
+{q:"شنو الشي لي عندو قلب وما كيدقش؟", options:["الخس","البطيخ","التفاح"], ans:"الخس"},
+{q:"شنو الحاجة لي كتطير بلا جناح؟", options:["الوقت","الريح","الضوء"], ans:"الوقت"},
+{q:"شنو الشي لي كيتنفس وما عندوش رئة؟", options:["النار","الهواء","الماء"], ans:"النار"},
+{q:"شنو الحاجة لي كتغني بلا صوت؟", options:["التلفاز","الراديو","القلب"], ans:"التلفاز"},
+{q:"شنو الشي لي كيتبدل وما كيحس بيه الإنسان؟", options:["العمر","الزمن","الحياة"], ans:"العمر"},
+{q:"شنو الحاجة لي كتخاف من الشمس؟", options:["الظل","النوم","الزهرة"], ans:"الظل"},
+{q:"شنو الشي لي كيتساقط وما كيتكسر؟", options:["المطر","الثلج","الحجر"], ans:"المطر"},
+{q:"شنو الحاجة لي كتجمع الناس بلا كلام؟", options:["الحب","المال","الرحمة"], ans:"الحب"},
+{q:"شنو الشي لي كيكون بلا بداية وما عندوش نهاية؟", options:["الدائرة","الخط","الوقت"], ans:"الدائرة"},
+{q:"شنو الحاجة لي كتكون صغيرة ولكن كتقدر تغيّر العالم؟", options:["الفكرة","الزهرة","الطفل"], ans:"الفكرة"},
+{q:"شنو الشي لي كيكون فالجدار وما كيتحركش؟", options:["الصورة","الساعة","الحائط"], ans:"الصورة"},
+{q:"شنو الحاجة لي كتسافر بلا أقدام؟", options:["الضوء","الفكرة","الهواء"], ans:"الضوء"},
+{q:"شنو الشي لي كيقدر يشوف بلا عينين؟", options:["الكاميرا","التلسكوب","المرآة"], ans:"الكاميرا"},
+{q:"شنو الحاجة لي كتكون صغيرة ولكن كتفرح؟", options:["الابتسامة","الزهرة","اللعب"], ans:"الابتسامة"},
+{q:"شنو الشي لي كيجيك من بعيد وما تشوفوش؟", options:["الصوت","الضوء","الهواء"], ans:"الصوت"},
+{q:"شنو الشي لي كيكون طويل بلا نهاية؟", options:["الطريق","النهر","الظل"], ans:"الطريق"},
+{q:"شنو الحاجة لي كتجمع بلا يدين؟", options:["الحائط","الكتاب","الصفحة"], ans:"الحائط"},
+{q:"شنو الشي لي كيحملك بلا ظهر؟", options:["الهواء","السحاب","الماء"], ans:"الهواء"},
+{q:"شنو الحاجة لي كتكون بلا حياة وما تموتش؟", options:["الكتاب","الزهرة","التمثال"], ans:"الكتاب"}
+];
+
+// ==================== Variables اللعبة ====================
+let usedRiddles = [];
+let level = 1;
+let score = 0;
+let timer;
+let timeLeft = 15;
+let currentRiddle;
+
+// ==================== دالة البداية ====================
+function startGame() {
+    document.getElementById("startBtn").style.display = "none"; 
+    hideModal();
+    level = 1;
+    score = 0;
+    usedRiddles = [];
+    document.getElementById("score").innerText = score;
+    document.getElementById("level").innerText = level;
+    nextRiddle();
+}
+
+// ==================== دالة عرض اللغز ====================
+function nextRiddle() {
+    if(usedRiddles.length >= allRiddles.length) {
+        alert("مبروك! كملتي اللعبة! Score: " + score);
+        resetGame();
+        return;
+    }
+
+    do {
+        currentRiddle = allRiddles[Math.floor(Math.random() * allRiddles.length)];
+    } while(usedRiddles.includes(currentRiddle));
+
+    usedRiddles.push(currentRiddle);
+
+    document.getElementById("level").innerText = level;
+    document.getElementById("question").innerText = currentRiddle.q;
+
+    const optionsDiv = document.getElementById("options");
+    optionsDiv.innerHTML = "";
+
+    let shuffledOptions = currentRiddle.options
+        .map(value => ({ value, sort: Math.random() }))
+        .sort((a,b) => a.sort - b.sort)
+        .map(({value}) => value);
+
+    shuffledOptions.forEach((opt,index)=>{
+        const btn = document.createElement("button");
+        btn.classList.add("optionBtn");
+        btn.innerText = opt;
+        btn.onclick = () => checkAnswer(btn,opt);
+        optionsDiv.appendChild(btn);
+        setTimeout(()=>{
+            btn.style.opacity = 1;
+            btn.style.transform = "translateY(0)";
+        }, index*400);
+    });
+
+    clearInterval(timer);
+    timeLeft = 15;
+    document.getElementById("timer").innerText = "الوقت: " + timeLeft + "s";
+    timer = setInterval(()=>{
+        timeLeft--;
+        document.getElementById("timer").innerText = "الوقت: " + timeLeft + "s";
+        if(timeLeft<=0){
+            clearInterval(timer);
+            showModal();
+        }
+    },1000);
+}
+
+// ==================== دالة التحقق ====================
+function checkAnswer(btn,opt) {
+    clearInterval(timer);
+    if(opt === currentRiddle.ans){
+        btn.classList.add("correct");
+        score++;
+        if(score % 30 === 0) level++;
+        document.getElementById("score").innerText = score;
+        document.getElementById("level").innerText = level;
+        document.getElementById("winSound").play();
+        setTimeout(nextRiddle,600);
+    } else {
+        btn.classList.add("wrong");
+        document.getElementById("loseSound").play();
+        setTimeout(showModal,600);
+    }
+}
+
+// ==================== إعادة اللعب ====================
+function resetGame() {
+    score = 0;
+    level = 1;
+    usedRiddles = [];
+    document.getElementById("score").innerText = score;
+    document.getElementById("level").innerText = level;
+    document.getElementById("startBtn").style.display = "block";
+    document.getElementById("question").innerText = "اضغط \"ابدأ\" باش تبدا اللعبة";
+    document.getElementById("options").innerHTML = "";
+}
+
+function showModal() {
+    document.getElementById("retryModal").style.display = "flex";
+}
+
+function hideModal() {
+    document.getElementById("retryModal").style.display = "none";
+}
+
+document.getElementById("startBtn").addEventListener("click", startGame);
+document.getElementById("retryBtn").addEventListener("click", ()=>{
+    hideModal();
+    startGame();
+});
+</script>
+<!-- نفس كود HTML السابق بدون تغيير العناوين أو الهيكل -->
+<style>
+/* أضفت animation إضافية للنجاح والخطأ */
+.correct { background-color: green !important; animation: correctAnim 0.6s forwards, burst 0.6s forwards;}
+@keyframes burst {0%{box-shadow:0 0 0px yellow;}50%{box-shadow:0 0 20px yellow;}100%{box-shadow:0 0 0px yellow;}}
+.wrong { background-color: red !important; animation: shake 0.5s, flashRed 0.5s;}
+@keyframes flashRed {0%{background:#222;}50%{background:red;}100%{background:#222;}}
+</style>
+<style>
+/* بارتيكلز متطايرة */
+.particle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: yellow;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: fly 0.8s forwards;
+}
+
+@keyframes fly {
+  0% { opacity: 1; transform: translate(0,0) scale(1);}
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0);}
+}
+</style>
+
+<script>
+function showParticles(btn){
+    for(let i=0;i<15;i++){
+        const particle = document.createElement("div");
+        particle.className = "particle";
+        particle.style.left = btn.offsetLeft + btn.offsetWidth/2 + "px";
+        particle.style.top = btn.offsetTop + btn.offsetHeight/2 + "px";
+        particle.style.setProperty('--x', (Math.random()*100-50)+"px");
+        particle.style.setProperty('--y', (Math.random()*-100)+"px");
+        btn.parentElement.appendChild(particle);
+        setTimeout(()=>particle.remove(),800);
+    }
+}
+
+// تعديل دالة checkAnswer
+function checkAnswer(btn, answer){
+    clearInterval(timer);
+    if(answer === currentRiddle.ans){
+        btn.classList.add("correct");
+        showParticles(btn);  // بارتيكلز هنا
+        score++;
+        document.getElementById("score").innerText = score;
+        document.getElementById("winSound").play();
+        if(score % 30 === 0) level++;
+        setTimeout(nextRiddle,700);
+    } else {
+        btn.classList.add("wrong");
+        document.getElementById("loseSound").play();
+        setTimeout(showModal,700);
+    }
+}
+</script>
+</body>
+</html>
